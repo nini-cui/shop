@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "react-oidc-context";
+import { useLocation } from "react-router-dom";
 
 function useCurrentUser() {
   const auth = useAuth();
+  const location = useLocation();
   const [currentUser, setCurrentUser] = useState(null);
 
   async function fetchCurrentUser(accessToken) {
@@ -11,7 +13,6 @@ function useCurrentUser() {
         Authorization: `Bearer ${accessToken}`,
       };
 
-      // Retrieve the application user and their roles
       const response = await fetch("http://localhost:8000/users/me", {
         headers,
       });
@@ -29,6 +30,16 @@ function useCurrentUser() {
   }
 
   useEffect(() => {
+    // Don't fetch the application user during signup
+    const isSignupFlow =
+      location.pathname === "/signup-complete" ||
+      auth.user?.state?.returnTo === "/signup-complete";
+
+    if (isSignupFlow) {
+      setCurrentUser(null);
+      return;
+    }
+
     if (auth.isLoading) return;
 
     if (!auth.isAuthenticated) {
@@ -37,7 +48,14 @@ function useCurrentUser() {
     }
 
     fetchCurrentUser(auth.user.access_token);
-  }, [auth.isLoading, auth.isAuthenticated, auth.user?.access_token]);
+
+  }, [
+    auth.isLoading,
+    auth.isAuthenticated,
+    auth.user?.access_token,
+    auth.user?.state?.returnTo,
+    location.pathname
+  ]);
 
   return currentUser;
 }

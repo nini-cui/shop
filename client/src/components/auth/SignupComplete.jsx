@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useAuth } from "react-oidc-context";
 import { useNavigate } from "react-router-dom";
 
@@ -7,8 +7,8 @@ function SignupComplete() {
   const auth = useAuth();
   const navigate = useNavigate();
   const [error, setError] = useState(null);
-  const [redirectStarted, setRedirectStarted] = useState(false);
-  const [signupStarted, setSignupStarted] = useState(false);
+  const redirectStarted = useRef(false);
+  const signupStarted = useRef(false);
 
   async function completeSignup() {
     try {
@@ -33,10 +33,10 @@ function SignupComplete() {
 
       console.log("Local user created successfully");
       navigate("/", { replace: true });
+
     } catch (err) {
       console.error("Signup error:", err);
       setError(err.message);
-      setSignupStarted(false);
     }
   }
 
@@ -51,34 +51,33 @@ function SignupComplete() {
     if (auth.isLoading) return;
 
     if (!auth.isAuthenticated || !auth.user?.access_token) {
-      if (redirectStarted) return;
+      if (redirectStarted.current) return;
 
       console.log("No OIDC token. Starting authorization...");
-      setRedirectStarted(true);
+      redirectStarted.current = true;
 
       auth.signinRedirect({
         state: { returnTo: "/signup-complete" },
       }).catch((err) => {
         console.error("OIDC redirect failed:", err);
         setError(err.message);
-        setRedirectStarted(false);
+        redirectStarted.current = false;
       });
 
       return;
     }
 
-    if (signupStarted) return;
+    if (signupStarted.current) return;
 
     console.log("OIDC token available. Completing signup...");
-    setSignupStarted(true);
+    signupStarted.current = true;
+
     completeSignup();
 
   }, [
     auth.isLoading,
     auth.isAuthenticated,
     auth.user?.access_token,
-    redirectStarted,
-    signupStarted,
   ]);
 
   if (error) return <p>Registration failed: {error}</p>;
