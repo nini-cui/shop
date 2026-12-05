@@ -48,13 +48,12 @@ function useCurrentUser() {
     }
 
     fetchCurrentUser(auth.user.access_token);
-
   }, [
     auth.isLoading,
     auth.isAuthenticated,
     auth.user?.access_token,
     auth.user?.state?.returnTo,
-    location.pathname
+    location.pathname,
   ]);
 
   return currentUser;

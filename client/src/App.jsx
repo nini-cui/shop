@@ -1,6 +1,12 @@
 
-import { useEffect } from "react";
-import { BrowserRouter, Routes, Route, useNavigate } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  useNavigate,
+  useLocation,
+} from "react-router-dom";
 import { useAuth } from "react-oidc-context";
 
 import ProductsPage from "./components/pages/ProductsPage";
@@ -12,19 +18,64 @@ import ProtectedRoute from "./components/auth/ProtectedRoute";
 function AppRoutes() {
   const auth = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const returnTo = auth.user?.state?.returnTo;
+
+  const previousDeps = useRef(null);
+  const returnToHandled = useRef(false);
 
   useEffect(() => {
+    const currentDeps = {
+      isLoading: auth.isLoading,
+      isAuthenticated: auth.isAuthenticated,
+      returnTo,
+      pathname: location.pathname,
+      navigate,
+    };
+
+    if (previousDeps.current) {
+      console.table(
+        Object.keys(currentDeps).map((key) => ({
+          dependency: key,
+          previous: previousDeps.current[key],
+          current: currentDeps[key],
+          changed: !Object.is(
+            previousDeps.current[key],
+            currentDeps[key]
+          ),
+        }))
+      );
+    } else {
+      console.log("First effect execution");
+    }
+
+    previousDeps.current = currentDeps;
+
     if (auth.isLoading || !auth.isAuthenticated) return;
 
-    const returnTo = auth.user?.state?.returnTo;
+    if (
+      returnTo === "/signup-complete" &&
+      !returnToHandled.current
+    ) {
+      returnToHandled.current = true;
 
-    console.log("OIDC callback completed");
-    console.log("Return path:", returnTo);
+      console.log("Handling OIDC return path:", returnTo);
 
-    if (returnTo === "/signup-complete") {
-      navigate("/signup-complete", { replace: true });
+      if (location.pathname !== returnTo) {
+        navigate(returnTo, { replace: true });
+      }
     }
-  }, [auth.isLoading, auth.isAuthenticated, auth.user, navigate]);
+  }, [
+    auth.isLoading,
+    auth.isAuthenticated,
+    returnTo,
+    location.pathname,
+    navigate,
+  ]);
+
+  console.log("Current URL:", window.location.href);
+  console.log("OIDC user state:", auth.user?.state);
 
   return (
     <Routes>
