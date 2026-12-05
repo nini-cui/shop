@@ -49,3 +49,11 @@ delete-authentik-user:
 		-v user_id="$(USER_ID)" \
 		-v ON_ERROR_STOP=1 \
 		< sql/delete_authentik_user.sql
+
+delete-shop-users:
+	@test -n "$(USER_IDS)" || (echo "Usage: make delete-shop-users USER_IDS='21,22,23'" && exit 1)
+	docker compose exec -T db \
+		psql -U postgres -d shop \
+		-v user_ids="$(USER_IDS)" \
+		-v ON_ERROR_STOP=1 \
+		< sql/delete_shop_user.sql
