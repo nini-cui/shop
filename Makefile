@@ -41,3 +41,11 @@ authentik-db-shell:
 
 authentik-docker-log:
 	 docker compose -p authentik -f docker-compose.authentik.yml logs --since=1m authentik-server
+
+delete-authentik-user:
+	@test -n "$(USER_ID)" || (echo "Usage: make delete-authentik-user USER_ID=22" && exit 1)
+	docker compose -p authentik -f docker-compose.authentik.yml exec -T authentik-postgresql \
+		psql -U authentik -d authentik \
+		-v user_id="$(USER_ID)" \
+		-v ON_ERROR_STOP=1 \
+		< sql/delete_authentik_user.sql
