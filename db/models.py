@@ -20,6 +20,15 @@ class ProductCreate(BaseModel):
     image_keys: list[str] = Field(default_factory=list)
 
 
+class ProductUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    description: str | None = None
+    price: Decimal | None = Field(default=None, gt=0)
+    stock_quantity: int | None = Field(default=None, ge=0)
+    category_ids: list[int] | None = None
+    image_keys: list[str] | None = None
+
+
 class ProductCategory(BaseModel):
     product_id: int = Field(gt=0)
     category_id: int = Field(gt=0)

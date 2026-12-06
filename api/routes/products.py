@@ -138,3 +138,24 @@ def get_product(product_id: int, db: Session = Depends(deps.get_db)):
         raise HTTPException(status_code=404, detail=print("product not found"))
 
     return product
+
+@router.patch(
+    "/{product_id}",
+    dependencies=[
+        Depends(dependencies.require_roles(constants.SELLER_ROLE, constants.ADMIN_ROLE))
+    ],
+)
+def update_product(product_id: int, product_data: models.ProductUpdate, db: Session = Depends(deps.get_db)):
+    # find product in DB
+    existing_product = db.get(product.Product, product_id)
+    if not existing_product:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found",
+        )
+
+    # update categories if provided
+
+    # update image keys if provided
+
+    # update other fields
