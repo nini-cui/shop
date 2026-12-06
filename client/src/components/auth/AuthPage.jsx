@@ -16,7 +16,13 @@ function AuthPage() {
         <div className="auth-buttons">
           <button
             className="auth-button login-button"
-            onClick={() => auth.signinRedirect()}
+            onClick={() =>
+              auth.signinRedirect({
+                extraQueryParams: {
+                  prompt: "login",
+                },
+              })
+            }
             disabled={auth.isLoading}
           >
             Login

@@ -1,4 +1,3 @@
-
 import { useEffect, useRef } from "react";
 import {
   BrowserRouter,
@@ -40,11 +39,8 @@ function AppRoutes() {
           dependency: key,
           previous: previousDeps.current[key],
           current: currentDeps[key],
-          changed: !Object.is(
-            previousDeps.current[key],
-            currentDeps[key]
-          ),
-        }))
+          changed: !Object.is(previousDeps.current[key], currentDeps[key]),
+        })),
       );
     } else {
       console.log("First effect execution");
@@ -54,10 +50,7 @@ function AppRoutes() {
 
     if (auth.isLoading || !auth.isAuthenticated) return;
 
-    if (
-      returnTo === "/signup-complete" &&
-      !returnToHandled.current
-    ) {
+    if (returnTo === "/signup-complete" && !returnToHandled.current) {
       returnToHandled.current = true;
 
       console.log("Handling OIDC return path:", returnTo);
