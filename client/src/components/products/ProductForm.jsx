@@ -2,8 +2,13 @@ import { useState } from "react";
 import ImageUpload from "./ImageUpload";
 import CategoryDropdown from "./CategoryDropdown";
 import "./ProductForm.css";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "react-oidc-context";
 
 function ProductForm() {
+  const auth = useAuth();
+  const navigate = useNavigate();
+
   const [productName, setProductName] = useState("");
   const [productDescription, setProductDescription] = useState("");
   const [productPrice, setProductPrice] = useState("");
@@ -15,6 +20,13 @@ function ProductForm() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+
+    const accessToken = auth.user?.access_token;
+
+    if (!accessToken) {
+      setMessage("You are not authenticated. Please log in again.");
+      return;
+    }
 
     const productData = {
       name: productName,
@@ -29,6 +41,7 @@ function ProductForm() {
       const resp = await fetch(createProductEndpoint, {
         method: "POST",
         headers: {
+          Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify(productData),
@@ -42,6 +55,7 @@ function ProductForm() {
       }
 
       console.log("Product created successfully:", data);
+      navigate("/");
     } catch (error) {
       console.error("Error creating product:", error);
     }

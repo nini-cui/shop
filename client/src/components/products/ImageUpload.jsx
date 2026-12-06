@@ -1,6 +1,9 @@
 import { useState } from "react";
+import { useAuth } from "react-oidc-context";
 
 function ImageUpload({ imageKeys, setImageKeys }) {
+  const auth = useAuth();
+
   const [file, setFile] = useState(null);
   const [message, setMessage] = useState("");
 
@@ -14,6 +17,13 @@ function ImageUpload({ imageKeys, setImageKeys }) {
       return;
     }
 
+    const accessToken = auth.user?.access_token;
+
+    if (!accessToken) {
+      setMessage("You are not authenticated. Please log in again.");
+      return;
+    }
+
     const formData = new FormData();
     formData.append("file", file);
     formData.append("bucket_name", uploadBucketName);
@@ -22,6 +32,9 @@ function ImageUpload({ imageKeys, setImageKeys }) {
     try {
       const resp = await fetch(imageUploadEndpoint, {
         method: uploadMethod,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
         body: formData,
       });
 
