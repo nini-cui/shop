@@ -35,6 +35,7 @@ function ProductForm() {
         return;
       }
 
+      console.error("Retrieved product");
       const data = await response.json();
 
       // Populate form fields
@@ -42,14 +43,15 @@ function ProductForm() {
       setProductDescription(data.description ?? "");
       setProductPrice(data.price);
       setProductStockQuantity(data.stock_quantity);
-      setSelectedCategories(data.category_ids);
-      setImageKeys(data.image_keys);
+      // setSelectedCategories(data.category_ids);
+      // setImageKeys(data.image_keys);
+      setSelectedCategories(data.category_ids ?? []);
+      setImageKeys(data.image_keys ?? []);
     }
 
     fetchProduct();
   }, [productId, isEditing, auth.user?.access_token]);
 
-  const createProductEndpoint = "http://localhost:8000/products/";
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -74,10 +76,10 @@ function ProductForm() {
     ? `http://localhost:8000/products/${productId}`
     : "http://localhost:8000/products/";
 
-  const method = isEditing ? "PATCH" : "POST";
+    const method = isEditing ? "PATCH" : "POST";
 
     try {
-      const resp = await fetch(createProductEndpoint, {
+      const resp = await fetch(url, {
         method,
         headers: {
           Authorization: `Bearer ${accessToken}`,
