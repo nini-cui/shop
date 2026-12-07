@@ -139,13 +139,18 @@ def get_product(product_id: int, db: Session = Depends(deps.get_db)):
 
     return product
 
+
 @router.patch(
     "/{product_id}",
     dependencies=[
         Depends(dependencies.require_roles(constants.SELLER_ROLE, constants.ADMIN_ROLE))
     ],
 )
-def update_product(product_id: int, product_data: models.ProductUpdate, db: Session = Depends(deps.get_db)):
+def update_product(
+    product_id: int,
+    product_data: models.ProductUpdate,
+    db: Session = Depends(deps.get_db),
+):
     # find product in DB
     existing_product = db.get(product.Product, product_id)
     if not existing_product:
@@ -154,8 +159,21 @@ def update_product(product_id: int, product_data: models.ProductUpdate, db: Sess
             detail="Product not found",
         )
 
-    # update categories if provided
+    update_data = product_data.model_dump(exclude_unset=True)
+    print("update_data is: ", update_data)
 
-    # update image keys if provided
+    for field in ("name", "price", "stock_quantity"):
+        if field in update_data and update_data[field] is None:
+            raise HTTPException(
+                status_code=422,
+                detail=f"{field} cannot be null",
+            )
 
-    # update other fields
+    for field, value in update_data.items():
+        setattr(existing_product, field, value)
+
+    db.commit()
+    db.refresh(existing_product)
+
+    # TODO: ADD categories and image key update
+    return existing_product

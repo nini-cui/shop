@@ -1,13 +1,16 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ImageUpload from "./ImageUpload";
 import CategoryDropdown from "./CategoryDropdown";
 import "./ProductForm.css";
-import { useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "react-oidc-context";
 
 function ProductForm() {
+  const { productId } = useParams();
   const auth = useAuth();
   const navigate = useNavigate();
+
+  const isEditing = Boolean(productId);
 
   const [productName, setProductName] = useState("");
   const [productDescription, setProductDescription] = useState("");
@@ -15,6 +18,36 @@ function ProductForm() {
   const [productStockQuantity, setProductStockQuantity] = useState("");
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [imageKeys, setImageKeys] = useState([]);
+
+  // Retrieve existing product when editing
+  useEffect(() => {
+    if (!isEditing || !auth.user?.access_token) {
+      return;
+    }
+
+    async function fetchProduct() {
+      const response = await fetch(
+        `http://localhost:8000/products/${productId}`,
+      );
+
+      if (!response.ok) {
+        console.error("Failed to retrieve product");
+        return;
+      }
+
+      const data = await response.json();
+
+      // Populate form fields
+      setProductName(data.name);
+      setProductDescription(data.description ?? "");
+      setProductPrice(data.price);
+      setProductStockQuantity(data.stock_quantity);
+      setSelectedCategories(data.category_ids);
+      setImageKeys(data.image_keys);
+    }
+
+    fetchProduct();
+  }, [productId, isEditing, auth.user?.access_token]);
 
   const createProductEndpoint = "http://localhost:8000/products/";
 
@@ -37,9 +70,15 @@ function ProductForm() {
       image_keys: imageKeys,
     };
 
+    const url = isEditing
+    ? `http://localhost:8000/products/${productId}`
+    : "http://localhost:8000/products/";
+
+  const method = isEditing ? "PATCH" : "POST";
+
     try {
       const resp = await fetch(createProductEndpoint, {
-        method: "POST",
+        method,
         headers: {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",

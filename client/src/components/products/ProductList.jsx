@@ -1,11 +1,15 @@
 import { useEffect, useState } from "react";
 import "./ProductList.css";
 import { useAuth } from "react-oidc-context";
+import { useNavigate } from "react-router-dom";
 
-function ProductCard({ product }) {
+function ProductCard({ product, currentUser }) {
   const [imageIndex, setImageIndex] = useState(0);
+  const navigate = useNavigate();
 
   const images = product.images || [];
+
+  const isAdmin = currentUser?.roles?.includes("admin");
 
   function nextImage() {
     setImageIndex((current) => (current + 1) % images.length);
@@ -54,6 +58,17 @@ function ProductCard({ product }) {
         <h3>{product.name}</h3>
         <p className="product-price">${Number(product.price).toFixed(2)}</p>
         <p>Stock: {product.stock_quantity}</p>
+
+        {isAdmin && (
+          <button
+            onClick={() => {
+              console.log("Edit clicked:", product.id);
+              navigate(`/products/${product.id}/edit`);
+            }}
+          >
+            Edit
+          </button>
+        )}
       </div>
     </div>
   );
@@ -61,11 +76,41 @@ function ProductCard({ product }) {
 
 function ProductList() {
   const auth = useAuth();
+  const [currentUser, setCurrentUser] = useState(null);
 
   const [products, setProducts] = useState([]);
   const [page, setPage] = useState(1);
   const [hasNext, setHasNext] = useState(false);
   const pageSize = 8;
+
+  useEffect(() => {
+    const token = auth.user?.access_token;
+
+    if (!token) {
+      return;
+    }
+
+    async function fetchCurrentUser() {
+      try {
+        const resp = await fetch("http://localhost:8000/users/me", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!resp.ok) {
+          throw new Error(`HTTP error: ${resp.status}`);
+        }
+
+        const data = await resp.json();
+        setCurrentUser(data);
+      } catch (error) {
+        console.error("Error fetching current user:", error);
+      }
+    }
+
+    fetchCurrentUser();
+  }, [auth.user?.access_token]);
 
   useEffect(() => {
     const token = auth.user?.access_token;
@@ -106,7 +151,11 @@ function ProductList() {
     <div className="product-list-container">
       <div className="product-grid">
         {products.map((product) => (
-          <ProductCard key={product.id} product={product} />
+          <ProductCard
+            key={product.id}
+            product={product}
+            currentUser={currentUser}
+          />
         ))}
       </div>
 

@@ -79,6 +79,7 @@ function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route path="/" element={<ProductsPage />} />
         <Route path="/products/create" element={<ProductForm />} />
+        <Route path="/products/:productId/edit" element={<ProductForm />} />
       </Route>
     </Routes>
   );
