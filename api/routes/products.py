@@ -24,6 +24,24 @@ def generate_presigned_url(image_key: str):
         ExpiresIn=900,
     )
 
+def check_category_ids(category_ids: list[int], db: Session):
+    categories = (
+        db.query(product.Category)
+        .filter(product.Category.id.in_(category_ids))
+        .all()
+    )
+
+    found_category_ids = {category.id for category in categories}
+    missing_ids = set(category_ids) - found_category_ids
+
+    if missing_ids:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Categories not found: {sorted(missing_ids)}",
+        )
+
+    return categories
+
 
 @router.post(
     "/",
@@ -31,23 +49,12 @@ def generate_presigned_url(image_key: str):
         Depends(dependencies.require_roles(constants.SELLER_ROLE, constants.ADMIN_ROLE))
     ],
 )
-def add_product(payload: models.ProductCreate, db: Session = Depends(deps.get_db)):
-
-    # step 1: check if all passed category ids are created
-    categories = (
-        db.query(product.Category)
-        .filter(product.Category.id.in_(payload.category_ids))
-        .all()
-    )
-
-    found_category_ids = {category.id for category in categories}
-    missing_ids = set(payload.category_ids) - found_category_ids
-
-    if missing_ids:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Categories not found: {sorted(missing_ids)}",
-        )
+def add_product(
+    payload: models.ProductCreate,
+    db: Session = Depends(deps.get_db),
+):
+    # Step 1: Check whether all passed category IDs exist
+    check_category_ids(payload.category_ids, db)
 
     slug = slugify(payload.name)
 
@@ -143,6 +150,12 @@ def get_product(product_id: int, db: Session = Depends(deps.get_db)):
     if existing_product is None:
         raise HTTPException(status_code=404, detail="Product not found")
 
+    print("Product:", existing_product.name)
+    print("Categories:", existing_product.categories)
+    print("Category IDs:", [
+        category.id for category in existing_product.categories
+    ])
+
     return {
         "id": existing_product.id,
         "name": existing_product.name,
@@ -167,8 +180,9 @@ def update_product(
     product_data: models.ProductUpdate,
     db: Session = Depends(deps.get_db),
 ):
-    # find product in DB
+    # Find product in DB
     existing_product = db.get(product.Product, product_id)
+
     if not existing_product:
         raise HTTPException(
             status_code=404,
@@ -176,8 +190,11 @@ def update_product(
         )
 
     update_data = product_data.model_dump(exclude_unset=True)
-    print("update_data is: ", update_data)
 
+    # Extract category IDs
+    category_ids = update_data.pop("category_ids", None)
+
+    # Validate required fields
     for field in ("name", "price", "stock_quantity"):
         if field in update_data and update_data[field] is None:
             raise HTTPException(
@@ -185,11 +202,21 @@ def update_product(
                 detail=f"{field} cannot be null",
             )
 
-    for field, value in update_data.items():
-        setattr(existing_product, field, value)
+    try:
+        # Update normal product fields
+        for field, value in update_data.items():
+            setattr(existing_product, field, value)
 
-    db.commit()
-    db.refresh(existing_product)
+        # Update categories if provided
+        if category_ids is not None:
+            categories = check_category_ids(category_ids, db)
+            existing_product.categories = categories
 
-    # TODO: ADD categories and image key update
-    return existing_product
+        db.commit()
+        db.refresh(existing_product)
+
+        return existing_product
+
+    except Exception:
+        db.rollback()
+        raise

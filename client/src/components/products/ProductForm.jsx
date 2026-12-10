@@ -43,9 +43,8 @@ function ProductForm() {
       setProductDescription(data.description ?? "");
       setProductPrice(data.price);
       setProductStockQuantity(data.stock_quantity);
-      // setSelectedCategories(data.category_ids);
+      setSelectedCategories(data.category_ids);
       // setImageKeys(data.image_keys);
-      setSelectedCategories(data.category_ids ?? []);
       setImageKeys(data.image_keys ?? []);
     }
 
