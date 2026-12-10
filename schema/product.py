@@ -22,6 +22,12 @@ class Category(Base):
     slug = Column(String(255), unique=True, nullable=False)
     create_at = Column(DateTime, server_default=func.now())
 
+    products = relationship(
+        "Product",
+        secondary="product_category",
+        back_populates="categories",
+    )
+
 
 class Product(Base):
     __tablename__ = "product"
@@ -37,6 +43,11 @@ class Product(Base):
 
     images = relationship("ProductImages", back_populates="product")
 
+    categories = relationship(
+        "Category",
+        secondary="product_category",
+        back_populates="products",
+    )
 
 class ProductCategory(Base):
     __tablename__ = "product_category"

@@ -132,12 +132,28 @@ def list_products(
 @router.get("/{product_id}")
 def get_product(product_id: int, db: Session = Depends(deps.get_db)):
     existing_product = db.execute(
-        select(product.Product).where(product.Product.id == product_id)
-    ).scalar()
+        select(product.Product)
+        .options(
+            selectinload(product.Product.categories),
+            selectinload(product.Product.images),
+        )
+        .where(product.Product.id == product_id)
+    ).scalar_one_or_none()
+
     if existing_product is None:
         raise HTTPException(status_code=404, detail="Product not found")
 
-    return existing_product
+    return {
+        "id": existing_product.id,
+        "name": existing_product.name,
+        "slug": existing_product.slug,
+        "description": existing_product.description,
+        "price": existing_product.price,
+        "stock_quantity": existing_product.stock_quantity,
+        "category_ids": [
+            category.id for category in existing_product.categories
+        ],
+    }
 
 
 @router.patch(
