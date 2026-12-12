@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from api.routes import categories, products, storage, users
+from api.routes import categories, products, storage, users, cart
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI()
@@ -16,3 +16,4 @@ app.include_router(categories.router)
 app.include_router(products.router)
 app.include_router(storage.router)
 app.include_router(users.router)
+app.include_router(cart.router)

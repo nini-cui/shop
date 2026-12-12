@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from schema import user, product, cart
 from api.auth import dependencies
 
-router = APIRouter(prefix="cart", tags=["Cart"])
+router = APIRouter(prefix="/cart", tags=["Cart"])
 
 
 @router.post("/items")
@@ -67,4 +67,3 @@ def add_to_cart(
         raise
 
     return {"message": "Product added to cart successfully"}
-
