@@ -49,6 +49,7 @@ class Product(Base):
         back_populates="products",
     )
 
+
 class ProductCategory(Base):
     __tablename__ = "product_category"
     product_id = Column(

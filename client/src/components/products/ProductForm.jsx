@@ -51,7 +51,6 @@ function ProductForm() {
     fetchProduct();
   }, [productId, isEditing, auth.user?.access_token]);
 
-
   async function handleSubmit(event) {
     event.preventDefault();
 
@@ -72,8 +71,8 @@ function ProductForm() {
     };
 
     const url = isEditing
-    ? `http://localhost:8000/products/${productId}`
-    : "http://localhost:8000/products/";
+      ? `http://localhost:8000/products/${productId}`
+      : "http://localhost:8000/products/";
 
     const method = isEditing ? "PATCH" : "POST";
 

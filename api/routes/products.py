@@ -24,11 +24,10 @@ def generate_presigned_url(image_key: str):
         ExpiresIn=900,
     )
 
+
 def check_category_ids(category_ids: list[int], db: Session):
     categories = (
-        db.query(product.Category)
-        .filter(product.Category.id.in_(category_ids))
-        .all()
+        db.query(product.Category).filter(product.Category.id.in_(category_ids)).all()
     )
 
     found_category_ids = {category.id for category in categories}
@@ -150,12 +149,6 @@ def get_product(product_id: int, db: Session = Depends(deps.get_db)):
     if existing_product is None:
         raise HTTPException(status_code=404, detail="Product not found")
 
-    print("Product:", existing_product.name)
-    print("Categories:", existing_product.categories)
-    print("Category IDs:", [
-        category.id for category in existing_product.categories
-    ])
-
     return {
         "id": existing_product.id,
         "name": existing_product.name,
@@ -163,9 +156,7 @@ def get_product(product_id: int, db: Session = Depends(deps.get_db)):
         "description": existing_product.description,
         "price": existing_product.price,
         "stock_quantity": existing_product.stock_quantity,
-        "category_ids": [
-            category.id for category in existing_product.categories
-        ],
+        "category_ids": [category.id for category in existing_product.categories],
     }
 
 

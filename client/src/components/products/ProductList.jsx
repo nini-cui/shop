@@ -3,6 +3,29 @@ import "./ProductList.css";
 import { useAuth } from "react-oidc-context";
 import { useNavigate } from "react-router-dom";
 
+async function addToCart(productId) {
+  const token = auth.user?.access_token;
+
+  const response = await fetch("http://localhost:8000/cart/items", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify({
+      product_id: productId,
+      quantity: 1,
+    }),
+  });
+
+  if (!response.ok) {
+    console.error("Failed to add product to cart");
+    return;
+  }
+
+  console.log("Product added to cart");
+}
+
 function ProductCard({ product, currentUser }) {
   const [imageIndex, setImageIndex] = useState(0);
   const navigate = useNavigate();
@@ -69,6 +92,8 @@ function ProductCard({ product, currentUser }) {
             Edit
           </button>
         )}
+
+        <button onClick={() => addToCart(product.id)}>Add to Cart</button>
       </div>
     </div>
   );

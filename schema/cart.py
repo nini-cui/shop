@@ -1,12 +1,13 @@
 from schema.base import Base
 from sqlalchemy import (
     Column,
-    Integer, 
+    Integer,
     ForeignKey,
     Identity,
     CheckConstraint,
-    UniqueConstraint
+    UniqueConstraint,
 )
+
 
 class CartItem(Base):
     __tablename__ = "cart_item"
