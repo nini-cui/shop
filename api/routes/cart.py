@@ -3,6 +3,7 @@ from db import models, deps
 from sqlalchemy.orm import Session
 from schema import user, product, cart
 from api.auth import dependencies
+from sqlalchemy import select
 
 router = APIRouter(prefix="/cart", tags=["Cart"])
 
@@ -67,3 +68,42 @@ def add_to_cart(
         raise
 
     return {"message": "Product added to cart successfully"}
+
+
+@router.get("/cart")
+def get_cart(
+    db: Session = Depends(deps.get_db),
+    current_user: user.User = Depends(dependencies.get_current_user),
+):
+    user_id = current_user.id
+
+    query = (
+        select(cart.CartItem, product.Product)
+        .join(
+            product.Product,
+            cart.CartItem.product_id == product.Product.id,
+        )
+        .where(cart.CartItem.user_id == user_id)
+    )
+
+    cart_items = db.execute(query).all()
+
+    items = []
+    total_price = 0
+
+    for cart_item, cart_product in cart_items:
+        subtotal = cart_item.quantity * cart_product.price
+        total_price += subtotal
+
+        items.append({
+            "product_id": cart_product.id,
+            "name": cart_product.name,
+            "price": cart_product.price,
+            "quantity": cart_item.quantity,
+            "subtotal": subtotal,
+        })
+
+    return {
+        "items": items,
+        "total_price": total_price,
+    }
