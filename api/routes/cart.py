@@ -72,7 +72,7 @@ def add_to_cart(
     return {"message": "Product added to cart successfully"}
 
 
-@router.get("/cart")
+@router.get("/")
 def get_cart(
     db: Session = Depends(deps.get_db),
     current_user: user.User = Depends(dependencies.get_current_user),
@@ -80,15 +80,16 @@ def get_cart(
     user_id = current_user.id
 
     query = (
-    select(cart.CartItem, product.Product)
-    .join(
-        product.Product,
-        cart.CartItem.product_id == product.Product.id,
+        select(cart.CartItem, product.Product)
+        .join(
+            product.Product,
+            cart.CartItem.product_id == product.Product.id,
+        )
+        .options(selectinload(product.Product.images))
+        .where(cart.CartItem.user_id == user_id)
     )
-    .options(selectinload(product.Product.images))
-    .where(cart.CartItem.user_id == user_id)
-)
     cart_items = db.execute(query).all()
+    print("retrieved cart items are: ", len(cart_items))
 
     items = []
     total_price = Decimal("0.00")
@@ -98,21 +99,23 @@ def get_cart(
         total_price += subtotal
 
         images = [
-        {
-            "image_url": products.generate_presigned_url(image.image_key),
-            "display_order": image.display_order,
-        }
-        for image in cart_product.images
-    ]
+            {
+                "image_url": products.generate_presigned_url(image.image_key),
+                "display_order": image.display_order,
+            }
+            for image in cart_product.images
+        ]
 
-        items.append({
-            "product_id": cart_product.id,
-            "name": cart_product.name,
-            "price": cart_product.price,
-            "quantity": cart_item.quantity,
-            "images": images,
-            "subtotal": subtotal,
-        })
+        items.append(
+            {
+                "product_id": cart_product.id,
+                "name": cart_product.name,
+                "price": cart_product.price,
+                "quantity": cart_item.quantity,
+                "images": images,
+                "subtotal": subtotal,
+            }
+        )
 
     return {
         "items": items,

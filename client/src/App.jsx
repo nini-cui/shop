@@ -9,6 +9,7 @@ import {
 import { useAuth } from "react-oidc-context";
 
 import ProductsPage from "./components/pages/ProductsPage";
+import CartPage from "./components/pages/CartPage";
 import ProductForm from "./components/products/ProductForm";
 import AuthPage from "./components/auth/AuthPage";
 import SignupComplete from "./components/auth/SignupComplete";
@@ -80,6 +81,7 @@ function AppRoutes() {
         <Route path="/" element={<ProductsPage />} />
         <Route path="/products/create" element={<ProductForm />} />
         <Route path="/products/:productId/edit" element={<ProductForm />} />
+        <Route path="/cart" element={<CartPage />} />
       </Route>
     </Routes>
   );

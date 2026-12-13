@@ -12,13 +12,21 @@ function ProductPage() {
 
   return (
     <div>
-      {canCreateProduct && (
-        <div className="create-product-container">
-          <Link to="/products/create" className="create-product-btn">
-            Create Product
+      <div className="product-page-actions">
+        {canCreateProduct && (
+          <div className="create-product-container">
+            <Link to="/products/create" className="create-product-btn">
+              Create Product
+            </Link>
+          </div>
+        )}
+
+        <div className="cart-container">
+          <Link to="/cart" className="create-product-btn">
+            My Cart
           </Link>
         </div>
-      )}
+      </div>
 
       <ProductList />
     </div>
