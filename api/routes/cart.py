@@ -121,3 +121,36 @@ def get_cart(
         "items": items,
         "total_price": total_price,
     }
+
+@router.delete("/items/{product_id}")
+def remove_cart_item(
+    product_id: int,
+    db: Session = Depends(deps.get_db),
+    current_user: user.User = Depends(dependencies.get_current_user),
+):
+    user_id = current_user.id
+
+    existing_cart_item = (
+        db.query(cart.CartItem)
+        .filter(
+            cart.CartItem.user_id == user_id,
+            cart.CartItem.product_id == product_id,
+        )
+        .first()
+    )
+
+    if not existing_cart_item:
+        raise HTTPException(
+            status_code=404,
+            detail="Cart item not found",
+        )
+
+    try:
+        db.delete(existing_cart_item)
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+
+    return {"message": "Cart item removed successfully"}
+

@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useAuth } from "react-oidc-context";
 import "./CartPage.css";
@@ -8,6 +9,7 @@ function CartPage() {
   const [cartItems, setCartItems] = useState([]);
   const [totalPrice, setTotalPrice] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [removingProductId, setRemovingProductId] = useState(null);
 
   useEffect(() => {
     const token = auth.user?.access_token;
@@ -40,6 +42,50 @@ function CartPage() {
     fetchCart();
   }, [auth.user?.access_token]);
 
+  async function removeCartItem(productId) {
+    const token = auth.user?.access_token;
+
+    if (!token) return;
+
+    try {
+      setRemovingProductId(productId);
+
+      const response = await fetch(
+        `http://localhost:8000/cart/items/${productId}`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to remove item from cart");
+      }
+
+      // Update the UI after successful deletion
+      const updatedItems = cartItems.filter(
+        (item) => item.product_id !== productId
+      );
+
+      setCartItems(updatedItems);
+
+      // Recalculate the total using the remaining items
+      const updatedTotal = updatedItems.reduce(
+        (total, item) => total + Number(item.subtotal),
+        0
+      );
+
+      setTotalPrice(Number(updatedTotal.toFixed(2)));
+
+    } catch (error) {
+      console.error("Error removing cart item:", error);
+    } finally {
+      setRemovingProductId(null);
+    }
+  }
+
   if (loading) {
     return <p>Loading cart...</p>;
   }
@@ -47,7 +93,7 @@ function CartPage() {
   return (
     <div className="cart-page">
       {cartItems.length === 0 ? (
-        <p>Your cart is empty, add some products </p>
+        <p>Your cart is empty, add some products.</p>
       ) : (
         <>
           <div className="cart-items">
@@ -67,6 +113,16 @@ function CartPage() {
                   <p>Quantity: {item.quantity}</p>
                   <p>Subtotal: ${Number(item.subtotal).toFixed(2)}</p>
                 </div>
+
+                <button
+                    className="remove-cart-btn"
+                    onClick={() => removeCartItem(item.product_id)}
+                    disabled={removingProductId === item.product_id}
+                  >
+                    {removingProductId === item.product_id
+                      ? "Removing..."
+                      : "Remove"}
+                  </button>
               </div>
             ))}
           </div>
