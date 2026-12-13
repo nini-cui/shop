@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from db import models, deps
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from schema import user, product, cart
 from api.auth import dependencies
 from sqlalchemy import select
+from api.routes import products
+from decimal import Decimal
 
 router = APIRouter(prefix="/cart", tags=["Cart"])
 
@@ -78,28 +80,37 @@ def get_cart(
     user_id = current_user.id
 
     query = (
-        select(cart.CartItem, product.Product)
-        .join(
-            product.Product,
-            cart.CartItem.product_id == product.Product.id,
-        )
-        .where(cart.CartItem.user_id == user_id)
+    select(cart.CartItem, product.Product)
+    .join(
+        product.Product,
+        cart.CartItem.product_id == product.Product.id,
     )
-
+    .options(selectinload(product.Product.images))
+    .where(cart.CartItem.user_id == user_id)
+)
     cart_items = db.execute(query).all()
 
     items = []
-    total_price = 0
+    total_price = Decimal("0.00")
 
     for cart_item, cart_product in cart_items:
         subtotal = cart_item.quantity * cart_product.price
         total_price += subtotal
+
+        images = [
+        {
+            "image_url": products.generate_presigned_url(image.image_key),
+            "display_order": image.display_order,
+        }
+        for image in cart_product.images
+    ]
 
         items.append({
             "product_id": cart_product.id,
             "name": cart_product.name,
             "price": cart_product.price,
             "quantity": cart_item.quantity,
+            "images": images,
             "subtotal": subtotal,
         })
 
