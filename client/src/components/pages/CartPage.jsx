@@ -10,11 +10,74 @@ function CartPage() {
   const [totalPrice, setTotalPrice] = useState(0);
   const [loading, setLoading] = useState(true);
   const [removingProductId, setRemovingProductId] = useState(null);
+  const [updatingProductId, setUpdatingProductId] = useState(null);
 
+  // Update the quantity of a cart item
+  async function updateQuantity(productId, newQuantity) {
+    const token = auth.user?.access_token;
+
+    if (!token || newQuantity < 1) return;
+
+    try {
+      setUpdatingProductId(productId);
+
+      const response = await fetch(
+        `http://localhost:8000/cart/items/${productId}`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            quantity: newQuantity,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(error);
+      }
+
+      // Update the item quantity and subtotal
+      const updatedItems = cartItems.map((item) => {
+        if (item.product_id === productId) {
+          return {
+            ...item,
+            quantity: newQuantity,
+            subtotal: Number(item.price) * newQuantity,
+          };
+        }
+
+        return item;
+      });
+
+      setCartItems(updatedItems);
+
+      // Recalculate the cart total
+      let updatedTotal = 0;
+
+      for (const item of updatedItems) {
+        updatedTotal += Number(item.subtotal);
+      }
+
+      setTotalPrice(updatedTotal);
+    } catch (error) {
+      console.error("Error updating cart quantity:", error);
+    } finally {
+      setUpdatingProductId(null);
+    }
+  }
+
+  // Retrieve cart items
   useEffect(() => {
     const token = auth.user?.access_token;
 
-    if (!token) return;
+    if (!token) {
+      setLoading(false);
+      return;
+    }
 
     async function fetchCart() {
       try {
@@ -42,6 +105,7 @@ function CartPage() {
     fetchCart();
   }, [auth.user?.access_token]);
 
+  // Remove an item from the cart
   async function removeCartItem(productId) {
     const token = auth.user?.access_token;
 
@@ -64,21 +128,21 @@ function CartPage() {
         throw new Error("Failed to remove item from cart");
       }
 
-      // Update the UI after successful deletion
+      // Remove the item from the UI
       const updatedItems = cartItems.filter(
         (item) => item.product_id !== productId
       );
 
       setCartItems(updatedItems);
 
-      // Recalculate the total using the remaining items
-      const updatedTotal = updatedItems.reduce(
-        (total, item) => total + Number(item.subtotal),
-        0
-      );
+      // Recalculate the total
+      let updatedTotal = 0;
 
-      setTotalPrice(Number(updatedTotal.toFixed(2)));
+      for (const item of updatedItems) {
+        updatedTotal += Number(item.subtotal);
+      }
 
+      setTotalPrice(updatedTotal);
     } catch (error) {
       console.error("Error removing cart item:", error);
     } finally {
@@ -101,7 +165,10 @@ function CartPage() {
               <div className="cart-item" key={item.product_id}>
                 <div className="cart-item-image">
                   {item.images?.length > 0 ? (
-                    <img src={item.images[0].image_url} alt={item.name} />
+                    <img
+                      src={item.images[0].image_url}
+                      alt={item.name}
+                    />
                   ) : (
                     <p>No image</p>
                   )}
@@ -109,20 +176,56 @@ function CartPage() {
 
                 <div className="cart-item-info">
                   <h3>{item.name}</h3>
-                  <p>Price: ${Number(item.price).toFixed(2)}</p>
-                  <p>Quantity: {item.quantity}</p>
-                  <p>Subtotal: ${Number(item.subtotal).toFixed(2)}</p>
+
+                  <div className="cart-item-row">
+                    <span>Price:</span>
+                    <span>${Number(item.price).toFixed(2)}</span>
+                  </div>
+
+                  <div className="cart-item-row">
+                    <span>Quantity:</span>
+
+                    <div className="cart-quantity">
+                      <button
+                        onClick={() =>
+                          updateQuantity(item.product_id, item.quantity - 1)
+                        }
+                        disabled={
+                          item.quantity <= 1 ||
+                          updatingProductId === item.product_id
+                        }
+                      >
+                        -
+                      </button>
+
+                      <span>{item.quantity}</span>
+
+                      <button
+                        onClick={() =>
+                          updateQuantity(item.product_id, item.quantity + 1)
+                        }
+                        disabled={updatingProductId === item.product_id}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="cart-item-row">
+                    <span>Subtotal:</span>
+                    <span>${Number(item.subtotal).toFixed(2)}</span>
+                  </div>
                 </div>
 
                 <button
-                    className="remove-cart-btn"
-                    onClick={() => removeCartItem(item.product_id)}
-                    disabled={removingProductId === item.product_id}
-                  >
-                    {removingProductId === item.product_id
-                      ? "Removing..."
-                      : "Remove"}
-                  </button>
+                  className="remove-cart-btn"
+                  onClick={() => removeCartItem(item.product_id)}
+                  disabled={removingProductId === item.product_id}
+                >
+                  {removingProductId === item.product_id
+                    ? "Removing..."
+                    : "Remove"}
+                </button>
               </div>
             ))}
           </div>

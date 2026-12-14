@@ -122,6 +122,7 @@ def get_cart(
         "total_price": total_price,
     }
 
+
 @router.delete("/items/{product_id}")
 def remove_cart_item(
     product_id: int,
@@ -154,3 +155,62 @@ def remove_cart_item(
 
     return {"message": "Cart item removed successfully"}
 
+
+@router.patch("/items/{product_id}")
+def update_cart_item(
+    product_id: int,
+    item_update: models.CartItemUpdate,
+    db: Session = Depends(deps.get_db),
+    current_user: user.User = Depends(dependencies.get_current_user),
+):
+    # Find the cart item belonging to the current user
+    existing_cart_item = (
+        db.query(cart.CartItem)
+        .filter(
+            cart.CartItem.user_id == current_user.id,
+            cart.CartItem.product_id == product_id,
+        )
+        .first()
+    )
+
+    if not existing_cart_item:
+        raise HTTPException(
+            status_code=404,
+            detail="Cart item not found",
+        )
+
+    # Find the product
+    existing_product = (
+        db.query(product.Product)
+        .filter(product.Product.id == product_id)
+        .first()
+    )
+
+    if not existing_product:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found",
+        )
+
+    # Check available stock
+    if item_update.quantity > existing_product.stock_quantity:
+        raise HTTPException(
+            status_code=400,
+            detail="Requested quantity exceeds available stock",
+        )
+
+    try:
+        existing_cart_item.quantity = item_update.quantity
+
+        db.commit()
+        db.refresh(existing_cart_item)
+
+    except Exception:
+        db.rollback()
+        raise
+
+    return {
+        "message": "Cart quantity updated successfully",
+        "product_id": product_id,
+        "quantity": existing_cart_item.quantity,
+    }

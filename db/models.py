@@ -75,3 +75,7 @@ class ProductListResponse(BaseModel):
 class CartItemCreate(BaseModel):
     product_id: int
     quantity: int = Field(default=1, gt=0)
+    
+
+class CartItemUpdate(BaseModel):
+    quantity: int = Field(gt=0)
